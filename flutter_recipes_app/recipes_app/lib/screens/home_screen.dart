@@ -1,11 +1,11 @@
-
 import 'package:flutter/material.dart';
 
 import 'package:recipes_app/models/recipe.dart';
 import 'package:recipes_app/repositories/recipe_repository.dart';
 import 'package:recipes_app/repositories/api_recipe_repository.dart';
-import 'package:recipes_app/widgets/recipe_tile.dart';
+import 'package:recipes_app/widgets/recipe_card.dart';
 import 'package:recipes_app/screens/recipe_details_screen.dart';
+import 'package:recipes_app/widgets/error_view.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,7 +18,6 @@ class _HomeScreenState extends State<HomeScreen> {
   final RecipeRepository repository = ApiRecipeRepository();
 
   late Future<List<Recipe>> recipesFuture;
-
   Future<List<Recipe>>? searchFuture;
 
   final TextEditingController searchController =
@@ -163,7 +162,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-
           Container(
             width: double.infinity,
             color: Colors.white,
@@ -214,9 +212,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-
           const Divider(height: 1),
-
           Expanded(
             child: FutureBuilder<List<Recipe>>(
               future: searchQuery.isEmpty
@@ -233,35 +229,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 }
 
                 if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.error_outline,
-                            size: 48,
-                            color: Color(0xFFB54415),
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Սխալ տեղի ունեցավ տվյալները բեռնելիս',
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 16),
-                          ElevatedButton(
-                            onPressed: reloadRecipes,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor:
-                                  const Color(0xFFB54415),
-                              foregroundColor: Colors.white,
-                            ),
-                            child: const Text('Կրկին փորձել'),
-                          ),
-                        ],
-                      ),
-                    ),
+                  final errorMessage = snapshot.error
+                      .toString()
+                      .replaceFirst('Exception: ', '');
+
+                  return ErrorView(
+                    message: errorMessage,
+                    onRetry: reloadRecipes,
                   );
                 }
 
@@ -297,25 +271,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 return RefreshIndicator(
                   onRefresh: onRefresh,
                   color: const Color(0xFFB54415),
-                  child: ListView.separated(
+                  child: GridView.builder(
                     physics:
                         const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(12),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 0.72,
+                    ),
                     itemCount: filteredRecipes.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final recipe = filteredRecipes[index];
 
-                      return RecipeTile(
+                      return RecipeCard(
                         recipe: recipe,
                         onTap: () {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  RecipeDetailsScreen(
+                              builder: (_) => RecipeDetailsScreen(
                                 recipeId: recipe.id,
+                                recipe: recipe,
                               ),
                             ),
                           );
